@@ -6,7 +6,10 @@ from torch import Tensor
 from torch.distributed import ProcessGroup
 from torch.distributed._functional_collectives import all_to_all_single_autograd
 
+from areal.utils import logging
+
 _ULYSSES_SEQUENCE_PARALLEL_GROUP = None
+logger = logging.getLogger("Ulysses")
 
 
 def set_ulysses_sequence_parallel_group(group: dist.ProcessGroup | None):
@@ -250,6 +253,19 @@ def ulysses_prepare_inputs(
     ulysses_position_ids,
     sp_world_size,
 ):
+    sp_rank = get_ulysses_sequence_parallel_rank()
+    if sp_world_size > 1:
+        loss_mask = padded_mb_input.get("loss_mask")
+        logger.info(
+            "Ulysses prepare inputs (sp_rank=%s/%s): padded_input_ids=%s, "
+            "ulysses_input_ids=%s, position_ids=%s, loss_mask=%s",
+            sp_rank,
+            sp_world_size,
+            tuple(padded_mb_input["input_ids"].shape),
+            tuple(ulysses_input_ids.shape),
+            None if ulysses_position_ids is None else tuple(ulysses_position_ids.shape),
+            None if loss_mask is None else tuple(loss_mask.shape),
+        )
     # init inputs with padded_mb_input and ulysses_inputs
     inputs = padded_mb_input.copy()
     inputs["input_ids"] = ulysses_input_ids
@@ -279,4 +295,15 @@ def ulysses_prepare_inputs(
         rolled_input_ids, sp_size=sp_world_size
     )
     inputs["rolled_input_ids"] = rolled_input_ids.squeeze(0)
+    if sp_world_size > 1:
+        logger.info(
+            "Ulysses prepared inputs (sp_rank=%s/%s): rolled_input_ids=%s, "
+            "loss_mask=%s",
+            sp_rank,
+            sp_world_size,
+            tuple(inputs["rolled_input_ids"].shape),
+            None
+            if "loss_mask" not in inputs
+            else tuple(inputs["loss_mask"].shape),
+        )
     return inputs

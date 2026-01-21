@@ -6,10 +6,12 @@ import torch
 from areal.api.cli_args import MicroBatchSpec, PPOCriticConfig
 from areal.api.engine_api import TrainEngine
 from areal.controller.train_controller import TrainController
-from areal.utils import stats_tracker
+from areal.utils import logging, stats_tracker
 from areal.utils.data import split_padded_tensor_dict_into_mb_list
 from areal.utils.functional import ppo_critic_loss_fn
 from areal.utils.perf_tracer import trace_perf
+
+logger = logging.getLogger("PPOCritic")
 
 
 class PPOCritic:
@@ -77,6 +79,12 @@ def ppo_loss_fn(
     old_value = input_data["values"].float()
     target_value = input_data["returns"].float()
     loss_mask = input_data["loss_mask"].bool()
+    logger.info(
+        "PPOCritic loss stats inputs: value=%s, loss_mask=%s, returns=%s",
+        tuple(value.shape),
+        tuple(loss_mask.shape),
+        tuple(target_value.shape),
+    )
 
     loss, stat = ppo_critic_loss_fn(
         value=value,

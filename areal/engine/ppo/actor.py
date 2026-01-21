@@ -238,6 +238,12 @@ class PPOActor:
         loss_mask = data["loss_mask"]
         reward_score = data["rewards"]
         seqlens = attn_mask.sum(-1)
+        logger.info(
+            "PPOActor stats inputs: attn_mask=%s, loss_mask=%s, logprobs=%s",
+            tuple(attn_mask.shape),
+            tuple(loss_mask.shape),
+            None if data.get("logprobs") is None else tuple(data["logprobs"].shape),
+        )
 
         ########## Logging code starts ##########
         result_denominators = {
@@ -378,6 +384,12 @@ def grpo_loss_fn(
     advantages = input_data["advantages"]
     loss_mask = input_data["loss_mask"].bool()
     prox_logp_gt = input_data.get("prox_logp")  # Could be None if skipped
+    logger.info(
+        "PPOActor loss stats inputs: logprobs=%s, loss_mask=%s, advantages=%s",
+        tuple(logprobs.shape),
+        tuple(loss_mask.shape),
+        tuple(advantages.shape),
+    )
 
     entropy = entropy.detach()
 

@@ -1269,6 +1269,14 @@ class FSDPEngine(TrainEngine):
         if self.parallel_helper.sp_size > 1:
             input_ids = mb_item.padded_mb["input_ids"]
             position_ids = mb_item.padded_mb.get("position_ids", None)
+            loss_mask = mb_item.padded_mb.get("loss_mask")
+            self.logger.info(
+                "Ulysses SP prepare (sp_size=%s): padded_input_ids=%s, position_ids=%s, loss_mask=%s",
+                self.parallel_helper.sp_size,
+                tuple(input_ids.shape),
+                None if position_ids is None else tuple(position_ids.shape),
+                None if loss_mask is None else tuple(loss_mask.shape),
+            )
 
             if self.is_vision_model:
                 (
@@ -1300,6 +1308,18 @@ class FSDPEngine(TrainEngine):
                 ulysses_input_ids,
                 ulysses_position_ids,
                 self.parallel_helper.sp_size,
+            )
+            self.logger.info(
+                "Ulysses SP prepared (sp_size=%s): input_ids=%s, rolled_input_ids=%s, loss_mask=%s, ulysses_pad=%s",
+                self.parallel_helper.sp_size,
+                tuple(inputs["input_ids"].shape),
+                None
+                if "rolled_input_ids" not in inputs
+                else tuple(inputs["rolled_input_ids"].shape),
+                None
+                if "loss_mask" not in inputs
+                else tuple(inputs["loss_mask"].shape),
+                ulysses_pad_size,
             )
         else:
             inputs = mb_item.padded_mb

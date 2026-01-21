@@ -4,8 +4,10 @@ import torch
 
 from areal.api.engine_api import TrainEngine
 from areal.controller.train_controller import TrainController
-from areal.utils import stats_tracker
+from areal.utils import logging, stats_tracker
 from areal.utils.perf_tracer import trace_perf
+
+logger = logging.getLogger("LMEngine")
 
 
 class LMEngine:
@@ -53,6 +55,12 @@ def compute_packed_sft_loss(
     del entropy  # SFT does not use entropy
     cu_seqlens: torch.Tensor = input_["cu_seqlens"]
     loss_mask = input_["loss_mask"].bool()
+    logger.info(
+        "SFT loss stats inputs: logprobs=%s, loss_mask=%s, cu_seqlens=%s",
+        tuple(logprobs.shape),
+        tuple(loss_mask.shape),
+        tuple(cu_seqlens.shape),
+    )
 
     loss_mask = torch.roll(loss_mask, shifts=-1, dims=-1)
     logprobs = torch.where(loss_mask, logprobs, 0)
